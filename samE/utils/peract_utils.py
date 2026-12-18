@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from omegaconf import OmegaConf
 
 from samE.models.peract_official import create_agent_our
@@ -52,6 +54,16 @@ def _preprocess_inputs_ck(act_idx, replay_sample, cameras):
         obs.append([rgb, pcd])
         pcds.append(pcd)
     return obs, pcds
+
+
+def load_peract_for_eval(model_dir, device, config_path=None):
+    config = Path(config_path) if config_path else Path(model_dir).resolve().parent.parent / "config.yaml"
+    if not config.is_file():
+        raise FileNotFoundError(f"PerAct configuration missing at {config}. Pass --exp_cfg_path.")
+    agent = get_official_peract(config, False, device, bs=1)
+    agent.load_weights(model_dir)
+    agent.eval()
+    return agent
 
 
 def get_official_peract(

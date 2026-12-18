@@ -211,8 +211,10 @@ def get_eval_parser():
     display = parser.add_mutually_exclusive_group()
     display.add_argument("--headless", action="store_true", default=True)
     display.add_argument("--show-gui", dest="headless", action="store_false")
-    parser.add_argument("--ground-truth", action="store_true", default=False)
-    parser.add_argument("--exp_cfg_path", type=str, default=None)
+    parser.add_argument(
+        "--exp_cfg_path",
+        help="Experiment YAML for SAM-E or the configuration for --peract_official.",
+    )
     parser.add_argument("--mvt_cfg_path", type=str, default=None)
     parser.add_argument("--peract_official", action="store_true")
     parser.add_argument(

@@ -49,13 +49,13 @@ Run the commands in Bash from the repository root on Linux x86-64. The installer
 
 ### Prerequisites
 
-Install Conda, Python 3, Git, curl, a C/C++ build toolchain, GLX/OpenGL, Qt/XCB and Xvfb. Run `nvidia-smi` to confirm that the driver detects your GPU.
+Install Conda, Python 3, Git, curl, a C/C++ build toolchain, GLX/OpenGL, Qt/XCB and Xvfb. Run `nvidia-smi` to confirm that the driver detects your GPU. The setup script creates the Conda environment non-interactively. If Conda asks you to review channel terms, do so in an interactive shell before running the installer. You can select another compatible channel with `FSAIL_CONDA_CHANNEL`.
 
 Download **CoppeliaSim V4.1.0** for Ubuntu 20.04 from the [official previous versions page](https://www.coppeliarobotics.com/previousVersions). Choose the edition covered by your license, extract the archive and set `COPPELIASIM_ROOT` to the directory containing `libcoppeliaSim.so`.
 
 ### Install once
 
-Choose a directory outside this repository for `FSAIL_WORK`. It will hold the environment, the pinned SAM-E dependencies and the outputs of your runs. The installer needs a new environment path. If you already have the pinned PyTorch3D package, set `FSAIL_PYTORCH3D_PACKAGE` to its absolute path before installation.
+Choose a directory outside this repository for `FSAIL_WORK`. It will hold the environment, the pinned SAM-E dependencies and the outputs of your runs. The installer needs a new environment path. If you already have the pinned PyTorch3D package, set `FSAIL_PYTORCH3D_PACKAGE` to its absolute path before installation. Keep the data, pretrained weights and run outputs outside the checkout.
 
 ```bash
 export FSAIL_WORK=/path/to/fsail-work
@@ -157,9 +157,10 @@ For example, at S2 the evaluator tests Close Box, Reach Target and all ten base 
 
 ### Prepare the demonstrations
 
-Use the [PerAct data](https://github.com/peract/peract#download) or follow the [SAM-E data instructions](https://github.com/pipixiaqishi1/SAM-E/blob/1b1048470564dab4d436821ece869cc1bf63cf95/README.md).
+- **Base10.** Download the train and test splits for the ten tasks listed in the [default protocol](protocol/rlbench.json) from [PerAct](https://github.com/peract/peract#download). The [SAM-E data instructions](https://github.com/pipixiaqishi1/SAM-E/blob/1b1048470564dab4d436821ece869cc1bf63cf95/README.md) use the same dataset.
+- **Incremental tasks.** The five tasks introduced in S1–S5 fall outside the [standard PerAct task list](https://github.com/peract/peract#data-generation). Use existing RLBench demonstrations for these tasks or [generate both splits](#generate-incremental-data) with the pinned simulator and task definitions.
 
-Number episodes from zero in each split, following the [default protocol](protocol/rlbench.json).
+Number episodes from zero within each split.
 
 | Task group | Tasks | Training episodes per task |
 | --- | --- | --- |
@@ -189,25 +190,33 @@ export INCREMENTAL_DATA=/path/to/rlbench-incremental
 
 For example, look for `$INCREMENTAL_DATA/train/reach_target/all_variations/episodes/episode0/`. Each episode contains `low_dim_obs.pkl`, `variation_descriptions.pkl` and `variation_number.pkl` alongside the camera frames. Use 128 × 128 RGB and depth images from `front`, `left_shoulder`, `right_shoulder` and `wrist`.
 
-<details>
-<summary>Optional · Generate incremental demonstrations with RLBench</summary>
+<a name="generate-incremental-data"></a>
 
-Start with an empty incremental data directory. Set `TRAIN_DATA_SEED` and `TEST_DATA_SEED` to distinct nonnegative integers in your shell. The [generator](scripts/generate_rlbench.py) uses the value for the current split to initialize RLBench.
+### Generate the five incremental tasks
+
+Skip this step if you already have both splits. For a new dataset, point `INCREMENTAL_DATA` at an empty directory separate from `BASE_DATA`. Set `TRAIN_DATA_SEED` and `TEST_DATA_SEED` to distinct nonnegative integers in your shell. Use the same generated splits for both shot settings.
+
+Run the [generator](scripts/generate_rlbench.py) from the repository root with the environment active.
 
 ```bash
-GENERATOR="$FSAIL_ROBOTICS_LIBS/RLBench/tools/dataset_generator.py"
-RLBENCH_DATASET_SEED="${TRAIN_DATA_SEED:?Set TRAIN_DATA_SEED}" \
+GENERATOR="${FSAIL_ROBOTICS_LIBS:?Activate the environment}/RLBench/tools/dataset_generator.py"
+generate_incremental_split() {
   python scripts/with_display.py \
-  python scripts/generate_rlbench.py "$GENERATOR" \
-  --tasks=reach_target,close_box,open_window,turn_oven_on,slide_cabinet_open \
-  --save_path="$INCREMENTAL_DATA/train" --episodes_per_task=5 \
-  --image_size=128,128 --all_variations
+    python -m scripts.generate_rlbench "$GENERATOR" \
+    --tasks=reach_target,close_box,open_window,turn_oven_on,slide_cabinet_open \
+    --save_path="${INCREMENTAL_DATA:?Set INCREMENTAL_DATA}/$1" \
+    --episodes_per_task="$2" --image_size=128,128 --all_variations
+}
+
+if [[ "${TRAIN_DATA_SEED:?Set TRAIN_DATA_SEED}" == "${TEST_DATA_SEED:?Set TEST_DATA_SEED}" ]]; then
+  echo "Choose distinct seeds for training and testing." >&2
+else
+  RLBENCH_DATASET_SEED="$TRAIN_DATA_SEED" generate_incremental_split train 5 &&
+    RLBENCH_DATASET_SEED="$TEST_DATA_SEED" generate_incremental_split test 25
+fi
 ```
 
-For the test split, replace `TRAIN_DATA_SEED` with `TEST_DATA_SEED` in the command.
-Change the output path to `--save_path="$INCREMENTAL_DATA/test"` and use `--episodes_per_task=25`.
-
-</details>
+RLBench may retry motion planning, particularly for `slide_cabinet_open`. Check both splits after generation. If a task is incomplete, regenerate that task in a fresh directory with `--tasks` set to its name, then verify the episode sequence before building replay buffers.
 
 ### Verify the splits
 
@@ -229,6 +238,8 @@ You can also [prepare replay buffers](topic/prepare_replay_r2.py) in advance and
 ### Base policy and task library
 
 Train the [standard SAM-E policy](samE/train.py) on Base10 with LoRA in the SAM image encoder. The next stage freezes the shared SAM-E backbone, including its LoRA adapters, and fits a prompt and action head for each base task. Incremental learning updates only the new prompt and action head. Keep `CFG` set to the same directory throughout.
+
+Choose an empty output directory for each `base-library`, `train` and `evaluate` invocation. These commands stop if the directory contains files. After an interrupted run, use a new output path for that stage and update the corresponding paths in later commands. You can reuse completed earlier stages and matching replay buffers.
 
 Choose a nonnegative integer for `TRAIN_SEED` in your shell. Use the same value to train the base policy, build the task library and run both incremental branches.
 
@@ -258,7 +269,7 @@ python scripts/rlbench.py base-library --base-checkpoint "$BASE_CKPT" \
 
 ### Incremental learning
 
-Set `STEPS` in your shell to the number of optimizer updates per new task. Both TOPIC runs start from the same base policy and task library.
+Set `STEPS` to a positive integer in your shell. It controls the number of optimizer updates for **each** new task, independent of the demonstration count. A small value is useful for checking the workflow. For a comparison at a fixed training budget, use the same value for both shot settings. Both TOPIC runs start from the same base policy and task library.
 
 ```bash
 for shot in 1 5; do
@@ -297,7 +308,11 @@ for shot in 1 5; do
 done
 ```
 
+Keep the run directories in place during evaluation. Each `stream.json` stores absolute paths to the checkpoints and task libraries. When evaluation finishes, read `summary.json` in the corresponding evaluation directory.
+
 For a separate Base10 evaluation, pass the same `--seeds` list to [evaluate_base.py](scripts/evaluate_base.py) and [summarize_base.py](scripts/summarize_base.py).
+
+For the optional `--peract_official` mode in `samE.eval` or `samE.eval_prompt`, pass the original PerAct YAML with `--exp_cfg_path` or keep `config.yaml` two directories above `--peract_model_dir`. SAM-E and TOPIC use only the files in `CFG`.
 
 ### Reading the metrics
 

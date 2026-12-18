@@ -15,7 +15,7 @@ from samE.utils.peract_utils import (
     CAMERAS,
     SCENE_BOUNDS,
     IMAGE_SIZE,
-    get_official_peract,
+    load_peract_for_eval,
 )
 from samE.utils.rvt_utils import (
     TensorboardManager,
@@ -112,22 +112,8 @@ def load_agent(
         agent.library_sha256 = (checkpoint.get("library") or {}).get("sha256")
         agent.eval()
 
-    elif peract_official:
-        try:
-            model_folder = os.path.join(os.path.abspath(peract_model_dir), "..", "..")
-            train_cfg_path = os.path.join(model_folder, "config.yaml")
-            agent = get_official_peract(train_cfg_path, False, device, bs=1)
-        except FileNotFoundError:
-            train_cfg_path = os.path.join(
-                os.path.dirname(default_exp_cfg.__file__), "..", "configs", "peract_official_config.yaml"
-            )
-            if not os.path.isfile(train_cfg_path):
-                raise FileNotFoundError(
-                    "PerAct needs config.yaml in the experiment directory or configs/peract_official_config.yaml"
-                )
-            agent = get_official_peract(train_cfg_path, False, device, bs=1)
-        agent.load_weights(peract_model_dir)
-        agent.eval()
+    else:
+        agent = load_peract_for_eval(peract_model_dir, device, exp_cfg_path)
 
     return agent
 
@@ -140,7 +126,7 @@ def eval(
     start_episode=0,
     eval_episodes=25,
     episode_length=25,
-    replay_ground_truth=False,
+    *,
     device=0,
     headless=False,
     logging=True,
@@ -159,7 +145,6 @@ def eval(
         start_episode=start_episode,
         eval_episodes=eval_episodes,
         episode_length=episode_length,
-        replay_ground_truth=replay_ground_truth,
         device=device,
         headless=headless,
         logging=logging,
@@ -228,6 +213,7 @@ def _eval(args):
             agent = load_agent(
                 peract_official=args.peract_official,
                 peract_model_dir=args.peract_model_dir,
+                exp_cfg_path=args.exp_cfg_path,
                 device=args.device,
                 use_input_place_with_mean=args.use_input_place_with_mean,
             )
@@ -241,7 +227,6 @@ def _eval(args):
             start_episode=args.start_episode,
             eval_episodes=args.eval_episodes,
             episode_length=args.episode_length,
-            replay_ground_truth=args.ground_truth,
             device=args.device,
             headless=args.headless,
             logging=True,

@@ -44,6 +44,9 @@ def main() -> None:
     np.random.seed = registered_seed  # type: ignore[assignment]
     original_seed(seed)
     random.seed(seed)
+    # Keep scripts/rlbench.py from shadowing the installed RLBench package.
+    scripts_dir = Path(__file__).resolve().parent
+    sys.path[:] = [entry for entry in sys.path if Path(entry).resolve() != scripts_dir]
     sys.argv = [str(generator), *sys.argv[2:]]
     runpy.run_path(str(generator), run_name="__main__")
 

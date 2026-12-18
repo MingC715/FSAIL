@@ -33,7 +33,7 @@ _C.rvt.img_aug = 0.1
 _C.rvt.place_with_mean = True
 _C.rvt.move_pc_in_bound = True
 _C.peract_official = CN()
-_C.peract_official.cfg_path = "configs/peract_official_config.yaml"
+_C.peract_official.cfg_path = ""
 
 
 def get_cfg_defaults():

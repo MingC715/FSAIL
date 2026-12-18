@@ -290,7 +290,6 @@ def main() -> None:
         start_episode=args.start_episode,
         eval_episodes=args.eval_episodes,
         episode_length=args.episode_length,
-        replay_ground_truth=False,
         device=args.device,
         headless=True,
         logging=True,

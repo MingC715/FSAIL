@@ -1,21 +1,71 @@
 import csv
+import inspect
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
+from zlib import crc32
 
 import torch
 
 from samE import eval as standard
 from samE import eval_prompt
 from samE.mvt.renderer import select_feat_from_hm, select_feat_from_hm_cache
-from samE.utils import rollouts
+from samE.utils import peract_utils, rollouts
 from samE.utils.replay_paths import MANIFEST, replay_folder, replay_source
 from samE.utils.rvt_utils import get_eval_parser
 
 
 class EvaluationTest(unittest.TestCase):
+    def test_policy_only_evaluation(self):
+        self.assertNotIn("--ground-truth", get_eval_parser().format_help())
+        for evaluate in (standard.eval, eval_prompt.eval, rollouts.evaluate_tasks):
+            self.assertNotIn("replay_ground_truth", inspect.signature(evaluate).parameters)
+
+    def test_peract_config_is_local_to_the_experiment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            weights = root / "weights" / "policy"
+            weights.mkdir(parents=True)
+            for module in (standard, eval_prompt):
+                args = dict(peract_official=True, peract_model_dir=str(weights))
+                with self.subTest(module=module.__name__), patch.object(
+                    peract_utils, "get_official_peract"
+                ) as build:
+                    config = root / "config.yaml"
+                    config.touch()
+                    module.load_agent(**args)
+                    build.assert_called_once_with(config.resolve(), False, "cuda:0", bs=1)
+                    build.return_value.load_weights.assert_called_once_with(str(weights))
+                    config.unlink()
+                    with self.assertRaisesRegex(FileNotFoundError, "exp_cfg_path"):
+                        module.load_agent(**args)
+                    supplied = root / "example.yaml"
+                    supplied.touch()
+                    module.load_agent(**args, exp_cfg_path=str(supplied))
+                    build.assert_called_with(supplied, False, "cuda:0", bs=1)
+
+    def test_generator_imports_rlbench_from_both_entry_points(self):
+        root = Path(__file__).resolve().parents[1]
+        env = dict(os.environ, RLBENCH_DATASET_SEED=str(crc32(self.id().encode())))
+        with tempfile.TemporaryDirectory() as tmp:
+            generator = Path(tmp) / "generator.py"
+            generator.write_text(
+                "import sys\n"
+                "from rlbench import ObservationConfig\n"
+                "assert sys.argv[1:] == ['--tasks=reach_target']\n"
+            )
+            for launch in (["scripts/generate_rlbench.py"], ["-m", "scripts.generate_rlbench"]):
+                with self.subTest(launch=launch):
+                    subprocess.run(
+                        [sys.executable, *launch, str(generator), "--tasks=reach_target"],
+                        cwd=root, env=env, check=True, timeout=60,
+                    )
+
     def test_policy_uses_configured_point_cloud_frame(self):
         root = Path(__file__).resolve().parents[1] / "configs"
         for module, name in ((standard, "sam_10task"), (eval_prompt, "sam_10task_muti5prompt")):

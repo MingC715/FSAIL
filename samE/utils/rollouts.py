@@ -65,7 +65,6 @@ def evaluate_tasks(
     start_episode,
     eval_episodes,
     episode_length,
-    replay_ground_truth,
     device,
     headless,
     logging,
@@ -137,7 +136,6 @@ def evaluate_tasks(
                     eval=True,
                     eval_demo_seed=episode,
                     record_enabled=record_enabled,
-                    replay_ground_truth=replay_ground_truth,
                     execute_horizon=agent.action_horizon,
                 )
                 length = 0
