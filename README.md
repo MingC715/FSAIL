@@ -18,7 +18,7 @@ Mingchen Song<sup>1,2,3</sup>, Xiang Deng<sup>1,5</sup>, Guoqiang Zhong<sup>3</s
 
 ## 📖 Introduction
 
-**Few-Shot Vision-Language Action-Incremental Learning (FSAIL)** asks how a robot can learn new manipulation tasks from a few demonstrations while retaining earlier skills. For example, after learning to close a box, a robot should still be able to reach a target and perform its original tasks. Figure 9 in the paper is illustrative.
+**Few-Shot Vision-Language Action-Incremental Learning (FSAIL)** asks how a robot can learn new manipulation tasks from a few demonstrations while retaining earlier skills. For example, after learning to close a box, a robot should still be able to reach a target and perform its original tasks.
 
 **TOPIC** extends a shared SAM-E policy with a library of task-specific prompts and action heads. Each new task adds an entry to the library. At test time, the observation and instruction determine which prompt to use.
 
@@ -322,7 +322,7 @@ The evaluator computes each metric separately for each evaluation seed. It repor
 | Average success | Mean of the session success rates, giving each session equal weight. |
 | Signed negative backward transfer (NBT) | For each task, subtract each later success rate from its first rate and average the differences. Then average over tasks with at least one later evaluation. |
 
-A positive NBT indicates a decline in success on earlier tasks. A negative value indicates improvement. For Reach Target, the reference is its S1 success rate. The evaluator compares it with the rates at S2 through S5. Slide Cabinet Open first appears at S5, so it counts toward session success but has no later evaluation for NBT.
+A positive NBT indicates a decline in success on earlier tasks (Figure 9 in the paper is illustrative), while a negative value indicates improvement. For Reach Target, the reference is its S1 success rate. The evaluator compares it with the rates at S2 through S5. Slide Cabinet Open first appears at S5, so it counts toward session success but has no later evaluation for NBT.
 
 [Metric definitions](topic/summarize_continual.py)
 
