@@ -1,0 +1,35 @@
+agent: our
+ah: 5
+bs: 3
+epochs: 9
+exp_id: sam_10task_incremental
+finetune_start: 15
+num_workers: 3
+peract:
+  add_rgc_loss: true
+  lambda_weight_l2: 1.0e-06
+  lr: 0.0001
+  lr_cos_dec: true
+  num_rotation_classes: 72
+  optimizer_type: lamb
+  transform_augmentation: true
+  transform_augmentation_rpy:
+  - 0.0
+  - 0.0
+  - 45.0
+  transform_augmentation_xyz:
+  - 0.125
+  - 0.125
+  - 0.125
+  warmup_steps: 2000
+peract_official:
+  cfg_path: configs/peract_official_config.yaml
+resume: ''
+rvt:
+  gt_hm_sigma: 1.5
+  img_aug: 0.1
+  move_pc_in_bound: true
+  place_with_mean: false
+sample_distribution_mode: task_uniform
+tasks: reach_target,close_box,open_window,turn_oven_on,slide_cabinet_open
+

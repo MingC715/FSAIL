@@ -1,0 +1,75 @@
+{
+  "base_tasks": [
+    "put_item_in_drawer",
+    "reach_and_drag",
+    "turn_tap",
+    "slide_block_to_color_target",
+    "open_drawer",
+    "put_money_in_safe",
+    "push_buttons",
+    "close_jar",
+    "place_wine_at_rack_location",
+    "sweep_to_dustpan_of_size"
+  ],
+  "incremental_tasks": [
+    "reach_target",
+    "close_box",
+    "open_window",
+    "turn_oven_on",
+    "slide_cabinet_open"
+  ],
+  "base_demonstrations_per_task": 100,
+  "incremental_demonstration_counts": [
+    1,
+    5
+  ],
+  "test_episodes_per_task": 25,
+  "independent_evaluations": 5,
+  "image_size": [
+    128,
+    128
+  ],
+  "cameras": [
+    "front",
+    "left_shoulder",
+    "right_shoulder",
+    "wrist"
+  ],
+  "lambda_relation": 0.2,
+  "lambda_base": 0.8,
+  "task_orders": {
+    "A": [
+      "reach_target",
+      "close_box",
+      "open_window",
+      "turn_oven_on",
+      "slide_cabinet_open"
+    ],
+    "B": [
+      "open_window",
+      "slide_cabinet_open",
+      "reach_target",
+      "turn_oven_on",
+      "close_box"
+    ],
+    "C": [
+      "slide_cabinet_open",
+      "close_box",
+      "turn_oven_on",
+      "reach_target",
+      "open_window"
+    ],
+    "extended": [
+      "reach_target",
+      "close_box",
+      "open_window",
+      "turn_oven_on",
+      "slide_cabinet_open",
+      "pour_from_cup_to_cup",
+      "stack_cups",
+      "screw_nail",
+      "hockey",
+      "beat_the_buzz"
+    ]
+  }
+}
