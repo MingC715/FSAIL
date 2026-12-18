@@ -322,7 +322,7 @@ The evaluator computes each metric separately for each evaluation seed. It repor
 | Average success | Mean of the session success rates, giving each session equal weight. |
 | Signed negative backward transfer (NBT) | For each task, subtract each later success rate from its first rate and average the differences. Then average over tasks with at least one later evaluation. |
 
-A positive NBT indicates a decline in success on earlier tasks (Figure 9 in the paper is illustrative), while a negative value indicates improvement. For Reach Target, the reference is its S1 success rate. The evaluator compares it with the rates at S2 through S5. Slide Cabinet Open first appears at S5, so it counts toward session success but has no later evaluation for NBT.
+A positive NBT indicates a decline in success on earlier tasks, while a negative value indicates improvement. For Reach Target, the reference is its S1 success rate. The evaluator compares it with the rates at S2 through S5. Slide Cabinet Open first appears at S5, so it counts toward session success but has no later evaluation for NBT. The real-world comparison of skill retention in Figure 9 of the paper is illustrative.
 
 [Metric definitions](topic/summarize_continual.py)
 
