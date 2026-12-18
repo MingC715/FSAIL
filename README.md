@@ -18,7 +18,7 @@ Mingchen Song<sup>1,2,3</sup>, Xiang Deng<sup>1,5</sup>, Guoqiang Zhong<sup>3</s
 
 ## 📖 Introduction
 
-**Few-Shot Vision-Language Action-Incremental Learning (FSAIL)** asks how a robot can learn new manipulation tasks from a few demonstrations while retaining earlier skills. For example, after learning to close a box, a robot should still be able to reach a target and perform its original tasks.
+**Few-Shot Vision-Language Action-Incremental Learning (FSAIL)** asks how a robot can learn new manipulation tasks from a few demonstrations while retaining earlier skills. For example, after learning to close a box, a robot should still be able to reach a target and perform its original tasks. Figure 9 in the paper is illustrative.
 
 **TOPIC** extends a shared SAM-E policy with a library of task-specific prompts and action heads. Each new task adds an entry to the library. At test time, the observation and instruction determine which prompt to use.
 
@@ -38,8 +38,6 @@ The **Continuous Evolution Strategy (CES)** uses cosine similarities between ref
 | --- | --- | --- |
 | RLBench | Train a SAM-E base policy, add tasks with TOPIC and evaluate each session | [RLBench workflow](#rlbench-data) |
 | LIBERO-Spatial and LIBERO-Object | Build and validate demonstration splits for each suite | [LIBERO tools](#libero-data) |
-
-<sub>Figure 9 in the paper is illustrative.</sub>
 
 <a name="environment"></a>
 
